@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email ID Combinations Generator</title>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f3f4f6;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .card {
+      width: 500px;
+      max-width: calc(100% - 32px);
+      background: #fff;
+      padding: 26px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    .title {
+      margin: 0 0 4px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .subtitle {
+      text-align: center;
+      margin: 0 0 18px;
+      color: #6b7280;
+      font-size: 13px;
+    }
+    .field { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 13px;
+      color: #374151;
+      margin-bottom: 4px;
+    }
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+    }
+    input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+    .row .field {
+      flex: 1;
+      margin-bottom: 0;
+    }
+    .btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 8px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .btn:active { transform: translateY(1px); }
+
+    .output-label {
+      margin-top: 16px;
+      font-size: 13px;
+      color: #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .count {
+      font-size: 12px;
+      color: #6b7280;
+    }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      margin-top: 4px;
+      padding: 10px 11px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-family: monospace;
+      font-size: 13px;
+      background: #f9fafb;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+    }
+    .copy-btn {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .helper {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1 class="title">Email ID Combinations Generator</h1>
+    <p class="subtitle">
+      Generate multiple clean, name-based email IDs.
+    </p>
+
+    <div class="field">
+      <label for="fullName">Full Official Name</label>
+      <input id="fullName" type="text" placeholder="e.g., Venkatraman" />
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="initial">Initial of Name (father / husband / family)</label>
+        <input id="initial" type="text" maxlength="1" placeholder="e.g., P" />
+      </div>
+      <div class="field">
+        <label for="birthYear">Year of Birth</label>
+        <input id="birthYear" type="number" placeholder="e.g., 1999" />
+      </div>
+      <div class="field">
+        <label for="gradYear">Year of Recent Graduation</label>
+        <input id="gradYear" type="number" placeholder="e.g., 2021" />
+      </div>
+    </div>
+
+    <div class="field" style="margin-top: 14px;">
+      <label for="domain">Domain</label>
+      <input id="domain" type="text" placeholder="e.g., gmail.com" />
+    </div>
+
+    <button class="btn" id="generateBtn">Generate Combinations</button>
+
+    <div class="output-label">
+      <span>Generated email ID combinations</span>
+      <span class="count" id="countLabel"></span>
+    </div>
+    <textarea id="output" readonly placeholder="Results will appear here..."></textarea>
+    <button class="copy-btn" id="copyBtn">Copy all</button>
+
+    <div class="helper">
+      Uses official name only (no nicknames / locations). Years are used as full values
+      (e.g., <code>1999</code> or <code>2021</code>), never combined.
+    </div>
+  </div>
+
+  <script>
+    function normalizeName(name) {
+      return (name || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .replace(/[^a-zA-Z\s]/g, ""); // letters + spaces only
+    }
+
+    function generateCombinations() {
+      const fullNameRaw = document.getElementById("fullName").value;
+      const initialRaw  = document.getElementById("initial").value.trim();
+      const birthYear   = document.getElementById("birthYear").value.trim();
+      const gradYear    = document.getElementById("gradYear").value.trim();
+      let domain        = document.getElementById("domain").value.trim();
+
+      const outputArea  = document.getElementById("output");
+      const countLabel  = document.getElementById("countLabel");
+      outputArea.value = "";
+      countLabel.textContent = "";
+
+      // 1. Validate & normalise name
+      const fullName = normalizeName(fullNameRaw);
+      if (!fullName) {
+        alert("Please enter the full official name.");
+        return;
+      }
+
+      const parts = fullName.split(" ");
+      const hasLastName = parts.length >= 2;
+
+      const firstName = parts[0].toLowerCase();
+      const lastName  = hasLastName ? parts[parts.length - 1].toLowerCase() : "";
+      const firstInitial = firstName.charAt(0);
+      const lastInitial  = hasLastName ? lastName.charAt(0) : "";
+
+      // 2. Initial is optional — do NOT validate against first name
+      let providedInitial = "";
+      if (initialRaw) {
+        providedInitial = initialRaw.charAt(0).toLowerCase();
+      }
+
+      // 3. Validate years (not combined, used separately)
+      let cleanBirthYear = "";
+      let cleanGradYear  = "";
+
+      if (birthYear) {
+        if (!/^\d{4}$/.test(birthYear)) {
+          alert("Please enter a valid 4-digit Year of Birth (e.g., 1999) or leave blank.");
+          return;
+        }
+        cleanBirthYear = birthYear;
+      }
+
+      if (gradYear) {
+        if (!/^\d{4}$/.test(gradYear)) {
+          alert("Please enter a valid 4-digit Year of Graduation (e.g., 2021) or leave blank.");
+          return;
+        }
+        cleanGradYear = gradYear;
+      }
+
+      // 4. Domain handling
+      if (!domain) {
+        domain = "xyz.com"; // default
+      }
+      domain = domain.toLowerCase().replace(/\s+/g, "");
+
+      // 5. Base patterns using proper name only (no nicknames, no locations)
+      const baseLocalParts = new Set();
+
+      // Always add just the first name
+      baseLocalParts.add(firstName);
+
+      // Add initial-based combinations if provided (Indian style)
+      if (providedInitial) {
+        baseLocalParts.add(`${providedInitial}${firstName}`);   // pvenkatraman
+        baseLocalParts.add(`${providedInitial}.${firstName}`);  // p.venkatraman
+        baseLocalParts.add(`${firstName}${providedInitial}`);   // venkatramanp
+      }
+
+      // Add last-name combos only if last name exists
+      if (hasLastName) {
+        baseLocalParts.add(`${firstName}.${lastName}`);
+        baseLocalParts.add(`${firstName}${lastName}`);
+        baseLocalParts.add(`${firstName}_${lastName}`);
+        baseLocalParts.add(`${firstInitial}${lastName}`);
+        baseLocalParts.add(`${firstName}${lastInitial}`);
+        baseLocalParts.add(`${lastName}.${firstName}`);
+        baseLocalParts.add(`${lastName}${firstName}`);
+        baseLocalParts.add(`${lastName}_${firstInitial}`);
+      }
+
+      // 6. Expand patterns with standalone years (YOB and Grad year separately)
+      const allLocalParts = new Set();
+
+      baseLocalParts.forEach(lp => {
+        allLocalParts.add(lp); // without year
+        if (cleanBirthYear) {
+          allLocalParts.add(`${lp}${cleanBirthYear}`);   // birth year only
+        }
+        if (cleanGradYear) {
+          allLocalParts.add(`${lp}${cleanGradYear}`);    // grad year only
+        }
+      });
+
+      // 7. Build final emails
+      const emails = Array.from(allLocalParts).map(lp => `${lp}@${domain}`);
+
+      // 8. Show result
+      outputArea.value = emails.join("\n");
+      countLabel.textContent = emails.length ? `${emails.length} combinations` : "";
+    }
+
+    function copyAll() {
+      const out = document.getElementById("output");
+      if (!out.value.trim()) return;
+      out.select();
+      out.setSelectionRange(0, out.value.length);
+      document.execCommand("copy");
+      alert("All generated email IDs copied to clipboard.");
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", generateCombinations);
+    document.getElementById("copyBtn").addEventListener("click", copyAll);
+  </script>
+
+</body>
+</html>
